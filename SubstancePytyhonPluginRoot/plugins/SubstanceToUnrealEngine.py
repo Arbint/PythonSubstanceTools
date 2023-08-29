@@ -1,58 +1,87 @@
 import os.path
 import pathlib
 import remote_execution
-import importlib
+
 import substance_painter.ui
 import substance_painter.export
 import substance_painter.project
 import substance_painter.textureset
+
 from PySide2 import QtWidgets
 
+# globals:
 plugin_widgets = []
+unrealCmdFilePath = f'{pathlib.Path(__file__).parent.parent.resolve()}\\modules\\UnrealRemoteExecuteFile.py'
+
 
 def export_textures():
     if not substance_painter.project.is_open():
         return
 
-    stack = substance_painter.textureset.get_active_stack()
-    material = stack.material()
+    exportPath = substance_painter.project.file_path()  # this is the path of the project file and we need to change it to a directory in the next line
+    exportPath = os.path.dirname(exportPath) + '/temp/'
+    os.makedirs(exportPath, mode=0o777, exist_ok=True)
+    stacks = substance_painter.textureset.all_texture_sets()
+    exportList = []
 
-    export_preset = substance_painter.resource.ResourceID(
-        context="starter_assets",
-        name="PBR Metallic Roughness"
+    for stack in stacks:
+        exportList.append({"rootPath": str(stack)})
+
+    # material = stack.material()
+
+    exportPreset = substance_painter.resource.ResourceID(
+        context='starter_assets',
+        name='Unreal Engine 4 (Packed)'
     )
 
-    print("Preset:")
-    print(export_preset.url())
-
-    resolution = material.get_resolution()
-    Path = substance_painter.project.file_path()
-    Path = os.path.dirname(Path) + '/'
-    print(Path)
-    print(str(stack))
-    # Build the Configuration
-    config = {
+    exportConfig = {
         "exportShaderParams": False,
-        "exportPath": Path,
-        "exportList": [{"rootPath": str(stack)}],
-        "exportPresets": [{"name": "default", "maps": []}],
-        "defaultExportPreset": export_preset.url(),
-        "exportParameters": [
-            {
-                "parameters": {"paddingAlgorithm": "infinite"}
-            }
-        ]
+        "exportPath": exportPath,
+        "defaultExportPreset": exportPreset.url(),
+        "exportList": exportList,
+        "exportParameters":
+            [
+                {
+                    "parameters":
+                        {
+                            "fileFormat": "tga",
+                            "bitDepth": "8",
+                            "dithering": True,
+                            "paddingAlgorithm": "infinite"
+                        }
+                }
+            ]
     }
 
-    substance_painter.export.export_project_textures(config)
+    # Display the list of textures that should be exported, according to the
+    # configuration:
+    exportListNames = substance_painter.export.list_project_textures(exportConfig)
+    for k, v in exportListNames.items():
+        print(f"Stack {k}")
+        for toExport in v:
+            print(toExport)
 
-def SetupUnreal():
-    print('hello')
+    # Actural export operation
+    exportResult = substance_painter.export.export_project_textures(exportConfig)
 
-def ping_unreal():
-    unrealCmdFilePath = f'{pathlib.Path(__file__).parent.parent.resolve()}\\modules\\UnrealRemoteExecuteFile.py'
-    print(unrealCmdFilePath)
+    if exportResult.status != substance_painter.export.ExportStatus.Success:
+        print(exportResult.message)
 
+    return exportPath
+
+
+def configUnrealCommand(path):
+    with open(unrealCmdFilePath, 'r') as unrealCmdFile:
+        lines = unrealCmdFile.readlines()
+
+    if len(lines) > 0:
+        lines[0] = f'assetPath=\'{path}\'\n'
+
+    with open(unrealCmdFilePath, 'w') as unrealComFile:
+        unrealComFile.writelines(lines)
+
+
+def buildUnrealMaterials():
     remoteExecution = remote_execution.RemoteExecution()
     remoteExecution.start()
     remoteExecution.open_command_connection(remoteExecution.remote_nodes)
@@ -60,14 +89,18 @@ def ping_unreal():
     remoteExecution.stop()
 
 
+def execCmd():
+    path = export_textures()
+    configUnrealCommand(path)
+    buildUnrealMaterials()
+
+
 def start_plugin():
     # Create a text widget for a menu
-    Action = QtWidgets.QAction("Custom Python Export", triggered=ping_unreal)
+    Action = QtWidgets.QAction("Send To Unreal Engine", triggered=execCmd)
 
     # Add this widget to the existing File menu of the application
-    substance_painter.ui.add_action(
-        substance_painter.ui.ApplicationMenu.File,
-        Action)
+    substance_painter.ui.add_action(substance_painter.ui.ApplicationMenu.File, Action)
 
     # Store the widget for proper cleanup later when stopping the plugin
     plugin_widgets.append(Action)
