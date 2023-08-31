@@ -33,14 +33,26 @@ import os
 def LoadAssetsInPath(path:str):
     tasks = []
     destinationPath = '/Game/' + assetPath.split('/')[-1] + '/'
-    print(destinationPath)
+
+    fbxImportOptions = unreal.FbxImportUI()
+    fbxImportOptions.set_editor_property('import_mesh', True)
+    fbxImportOptions.set_editor_property('import_as_skeletal', False)
+    fbxImportOptions.static_mesh_import_data.set_editor_property('combine_meshes', True)
+
+
     for item in os.listdir(path):
         itemPath = path + '/' + item
         print(itemPath)
         task = unreal.AssetImportTask()
+        task.automated = True
         task.filename = itemPath
         task.destination_path = destinationPath
+        task.destination_name = item.split('.')[0]
         task.save = True
+        
+        if '.fbx' in item:
+            task.set_editor_property('options', fbxImportOptions)
+
         tasks.append(task)
 
     return unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
