@@ -4,36 +4,11 @@ print(f'loading from substance temp folder: {assetPath}')
 import unreal
 import os
 
-
-# modelTask = buildImportTask(modelPath, '/Game/Snake/', buildStaticMeshImportOptions())
-#
-# executeImportTasks([textureTask, modelTask])
-#
-
-# def buildImportTask(fileName, destinationPath, options=None):
-#     task = unreal.AssetImportTask()
-#     task.set_editor_property('automated', True)
-#     task.set_editor_property('destination_name', '')
-#     task.set_editor_property('destination_path', destinationPath)
-#     task.set_editor_property('filename', fileName)
-#     task.set_editor_property('replace_existing', True)
-#     task.set_editor_property('save', True)
-#     task.set_editor_property('options', options)
-#     return task
-#
-# def buildStaticMeshImportOptions():
-#     options = unreal.FbxImportUI()
-#     options.set_editor_property('import_mesh', True)
-#     options.set_editor_property('import_textures', False)
-#     options.set_editor_property('import_materials', False)
-#     options.set_editor_property('import_as_skeletal', False)
-#     options.static_mesh_import_data.set_editor_property('combine_meshes', True)
-#     return options
-
-def LoadAssetsInPath(path:str):
+def ImportAssetsInPath(path:str):
     tasks = []
     destinationPath = '/Game/' + assetPath.split('/')[-1] + '/'
 
+    #set up fbx import
     fbxImportOptions = unreal.FbxImportUI()
     fbxImportOptions.import_mesh = True
     fbxImportOptions.import_as_skeletal = False
@@ -42,19 +17,19 @@ def LoadAssetsInPath(path:str):
 
     for item in os.listdir(path):
         itemPath = path + '/' + item
-        print(itemPath)
         task = unreal.AssetImportTask()
         task.automated = True
         task.filename = itemPath
         task.destination_path = destinationPath
         task.destination_name = item.split('.')[0]
         task.save = True
+        task.replace_existing = True
         task.options = fbxImportOptions
 
         tasks.append(task)
 
-    return unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
-
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+    return tasks
 
 def saveAsset(assetPath):
     unreal.EditorAssetLibrary.save_asset(assetPath, only_if_is_dirty=True)
@@ -186,8 +161,54 @@ def createSubstanceMaterial(textures, name, path):
 
     return materialInst
 
+def GetTexturesAndMeshesFromImportTask(tasks):
+    textures = []
+    meshes = []
+    for task in tasks:
+        importedObj = task.get_objects()[0]  # TODO: we only import one in a task, The only situation may have multiple ones is un-combined fbx meshes
+        if type(importedObj) is unreal.StaticMesh:
+            meshes.append(importedObj)
+        if type(importedObj) is unreal.Texture2D:
+            textures.append(importedObj)
+
+    return textures, meshes
+
+def FindMaterialSetForMesh(mesh, textures, log=False):
+    materailSets = {}
+    materials = mesh.static_materials
+    for mat in materials:
+        matSlotName = mat.material_slot_name
+        matSlotName = unreal.StringLibrary.conv_name_to_string(matSlotName)
+        setTextures = []
+
+        for texture in textures:
+            textureName = texture.get_name()
+            if matSlotName in textureName:
+                setTextures.append(texture)
+
+        materailSets[matSlotName] = setTextures
+
+    if log:
+        for setName, setTextureArr in materailSets.items():
+            print(f'find material slot {setName}')
+            for setTexture in setTextureArr:
+                print(f'\t{setTexture.get_name()}')
+            print('-----------------------------')
+
+    return materailSets
+
 def ExecuteTask():
-    LoadAssetsInPath(assetPath)
+    importTasks = ImportAssetsInPath(assetPath)
+    # baseMat = createSubstanceBaseMaterial()
+
+    textures, meshes = GetTexturesAndMeshesFromImportTask(importTasks)
+    mesh = meshes[0] # TODO: only one mesh supported at the moment
+
+    materailSets = FindMaterialSetForMesh(mesh, textures, True)
+
+    baseMat = createSubstanceBaseMaterial()
+
+
 
 
 ExecuteTask()
