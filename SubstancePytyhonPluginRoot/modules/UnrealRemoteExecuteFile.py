@@ -148,8 +148,13 @@ def createSubstanceMaterial(textures, name, path):
     if not baseMaterial:
         unreal.log_error("Can't create base material for substance painter")
 
-    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-    materialInst = asset_tools.create_asset(asset_name=name, package_path=path, asset_class=unreal.MaterialInstanceConstant, factory=unreal.MaterialInstanceConstantFactoryNew())
+    assetPath = path + '/' + name
+    materialInst = None
+    if unreal.EditorAssetLibrary.does_asset_exist(assetPath): # if material exists already, no need to make a new one.
+        materialInst = unreal.EditorAssetLibrary.load_asset(assetPath)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        materialInst = asset_tools.create_asset(asset_name=name, package_path=path, asset_class=unreal.MaterialInstanceConstant, factory=unreal.MaterialInstanceConstantFactoryNew())
 
     materialInst.set_editor_property('parent', baseMaterial)
 
@@ -197,18 +202,20 @@ def FindMaterialSetForMesh(mesh, textures, log=False):
 
     return materailSets
 
+def CreateMaterialsForMesh(mesh:unreal.StaticMesh, textureSetDictionary:dict):
+    for slotName, textures in textureSetDictionary.items():
+        path = mesh.get_package().get_outermost().get_outermost().get_path_name()
+        mat = createSubstanceMaterial(textures, 'MInst_' + slotName, path)
+        index = findMaterialSlotIndex(slotName, mesh)
+    
+        mesh.set_material(index, mat)
+
 def ExecuteTask():
     importTasks = ImportAssetsInPath(assetPath)
-    # baseMat = createSubstanceBaseMaterial()
-
     textures, meshes = GetTexturesAndMeshesFromImportTask(importTasks)
     mesh = meshes[0] # TODO: only one mesh supported at the moment
 
     materailSets = FindMaterialSetForMesh(mesh, textures, True)
-
-    baseMat = createSubstanceBaseMaterial()
-
-
-
+    CreateMaterialsForMesh(mesh, materailSets)
 
 ExecuteTask()
