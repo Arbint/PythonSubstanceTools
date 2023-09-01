@@ -35,10 +35,10 @@ def LoadAssetsInPath(path:str):
     destinationPath = '/Game/' + assetPath.split('/')[-1] + '/'
 
     fbxImportOptions = unreal.FbxImportUI()
-    fbxImportOptions.set_editor_property('import_mesh', True)
-    fbxImportOptions.set_editor_property('import_as_skeletal', False)
-    fbxImportOptions.static_mesh_import_data.set_editor_property('combine_meshes', True)
-
+    fbxImportOptions.import_mesh = True
+    fbxImportOptions.import_as_skeletal = False
+    fbxImportOptions.static_mesh_import_data.combine_meshes = True
+    fbxImportOptions.import_materials = False
 
     for item in os.listdir(path):
         itemPath = path + '/' + item
@@ -49,9 +49,7 @@ def LoadAssetsInPath(path:str):
         task.destination_path = destinationPath
         task.destination_name = item.split('.')[0]
         task.save = True
-        
-        if '.fbx' in item:
-            task.set_editor_property('options', fbxImportOptions)
+        task.options = fbxImportOptions
 
         tasks.append(task)
 
