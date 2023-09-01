@@ -1,6 +1,7 @@
 import os.path
 import pathlib
 import remote_execution
+import shutil
 
 import substance_painter.ui
 import substance_painter.export
@@ -89,8 +90,13 @@ def buildUnrealMaterials():
     remoteExecution.stop()
 
 
+def CopyMeshTo(destinationPath):
+    meshPath = substance_painter.project.last_imported_mesh_path()
+    shutil.copy(meshPath, destinationPath)
+
 def execCmd():
     path = export_textures()
+    CopyMeshTo(path)
     configUnrealCommand(path)
     buildUnrealMaterials()
 
