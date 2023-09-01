@@ -31,9 +31,6 @@ def ImportAssetsInPath(path:str):
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
     return tasks
 
-def saveAsset(assetPath):
-    unreal.EditorAssetLibrary.save_asset(assetPath, only_if_is_dirty=True)
-
 
 def saveDirector(directory):
     unreal.EditorAssetLibrary.save_directory(directory, only_if_is_dirty=True, recursive=True)
@@ -217,5 +214,7 @@ def ExecuteTask():
 
     materailSets = FindMaterialSetForMesh(mesh, textures, True)
     CreateMaterialsForMesh(mesh, materailSets)
+
+    unreal.EditorAssetLibrary.save_directory(unreal.Paths.get_path(mesh.get_path_name()), only_if_is_dirty=True, recursive=True)
 
 ExecuteTask()
