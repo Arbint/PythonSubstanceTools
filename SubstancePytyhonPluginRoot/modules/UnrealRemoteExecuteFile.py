@@ -11,33 +11,46 @@ class UEMaterialDefination:
         self.textureSet = textureSet
         self.slotName = slotName
 class SubstanceToUnreal:
-    def __init__(self, path):
-        self.srcAssetPath = path
-        self.destinationPath = '/game/' + path.split('/')[-1] + '/'
-        self.materialPath = self.destinationPath + '/Material/'
-    def Execute(self):
-        importedMesh, importedTextures = self.ImportAssetInSrcPath()
+    def __init__(self):
+        self.destinationPath = str()
+        self.materialPath = str()
+
+    def BuildFromSelection(self):
+        pass
+
+    def BuildFromAssetPath(self, path):
+        self.ConfigurePath('/game/' + path.split('/')[-1] + '/')
+        mesh, textures = self.ImportAssetInSrcPath(path)
 
         #clean up previous materials before moving on.
         unreal.EditorAssetLibrary.delete_directory(self.materialPath)
 
-        for matIndex, mat in enumerate(importedMesh.static_materials):
+        self.Build(mesh, textures)
+
+    def ConfigurePath(self, rootPath):
+        self.destinationPath = rootPath
+        self.materialPath = rootPath + '/Material/'
+
+    def Build(self, mesh: unreal.StaticMesh, textures: list[unreal.Texture2D]):
+        for matIndex, mat in enumerate(mesh.static_materials):
             materialSlotNameStr = unreal.StringLibrary.conv_name_to_string(mat.material_slot_name)
 
             #find textures for the material slot.
-            textures = []
-            for texture in importedTextures:
+            matTextures = []
+            for texture in textures:
                 if materialSlotNameStr in texture.get_name():
-                    textures.append(texture)
+                    matTextures.append(texture)
 
-            self.ConfigureMaterial(UEMaterialDefination(importedMesh, matIndex, materialSlotNameStr, textures))
+            self.ConfigureMaterial(UEMaterialDefination(mesh, matIndex, materialSlotNameStr, matTextures))
 
-    def ImportAssetInSrcPath(self) -> [unreal.StaticMesh, list[unreal.Texture2D]]:
+        unreal.EditorAssetLibrary.save_directory(self.destinationPath)
+
+    def ImportAssetInSrcPath(self, srcPath: str) -> [unreal.StaticMesh, list[unreal.Texture2D]]:
         fbxImportOption = self.GenerateFBXImportOption()
         importedMesh = None
         importedTextures = []
-        for item in os.listdir(self.srcAssetPath):
-            itemPath = self.srcAssetPath + '/' + item
+        for item in os.listdir(srcPath):
+            itemPath = srcPath + '/' + item
             task = unreal.AssetImportTask()
             task.automated = True
             task.filename = itemPath
@@ -131,5 +144,5 @@ class SubstanceToUnreal:
             texturePath = texture.get_path_name()
             unreal.EditorAssetLibrary.rename_asset(texturePath.split('.')[0], path + '/' + texture.get_name())
 
-substanceToUnreal = SubstanceToUnreal(assetPath)
-substanceToUnreal.Execute()
+substanceToUnreal = SubstanceToUnreal()
+substanceToUnreal.BuildFromAssetPath(assetPath)
