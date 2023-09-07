@@ -1,4 +1,4 @@
-assetPath='D:/Project_In_Progress/Tuts/Stylized_TIffa/Tiffa/sourceimages/SP/Texturing'
+assetPath='D:/Project_In_Progress/JimRano/Texturing/Raynor_Texturing'
 print(f'loading from substance temp folder: {assetPath}')
 
 import unreal

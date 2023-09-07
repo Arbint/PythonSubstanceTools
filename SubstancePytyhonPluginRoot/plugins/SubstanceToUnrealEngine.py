@@ -21,6 +21,9 @@ def export_textures():
 
     exportPath = substance_painter.project.file_path()  # this is the path of the project file and we need to change it to a directory in the next line
     exportPath = os.path.dirname(exportPath) + '/' + substance_painter.project.name()
+    if os.path.exists(exportPath):
+        shutil.rmtree(exportPath)
+
     os.makedirs(exportPath, mode=0o777, exist_ok=True)
     stacks = substance_painter.textureset.all_texture_sets()
     exportList = []
