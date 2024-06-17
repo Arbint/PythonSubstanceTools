@@ -140,7 +140,7 @@ class SubstanceToUnreal:
 
         # create the emssive mult param
         Emissive_Mult_param = unreal.MaterialEditingLibrary.create_material_expression(new_material, unreal.MaterialExpressionScalarParameter, -800, 1400)
-        Emissive_Mult_param.set_editor_property('default_value', 1)
+        Emissive_Mult_param.set_editor_property('default_value', 0)
         Emissive_Mult_param.set_editor_property('parameter_name', "Emissive_mult")
 
         # create the mult node
@@ -176,7 +176,7 @@ class SubstanceToUnreal:
         materialDef.mesh.set_material(materialDef.slotIndex, materialInst)
 
         #move textures to the material folder
-        for texture in materialDef.textureSet:
+        for _, texture in materialDef.textureMap.items():
             texturePath = texture.get_path_name()
             unreal.EditorAssetLibrary.rename_asset(texturePath.split('.')[0], path + '/' + texture.get_name())
 
